@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scanner corporel</title>
+  <style>
+    /* ── DESIGN SYSTEM ── */
+    :root {
+      --teal:        #1E6B72; --teal2:       #155860; --teal-l:      #E8F4F5;
+      --gold:        #C49A3C; --gold2:       #A07C2A; --gold-l:      #FEF8EC;
+      --ardoise:     #3A6EA5; --ardoise2:    #2A527A; --ardoise-l:   #EBF1F8;
+      --sauge:       #4A7C6B; --sauge2:      #345A4D; --sauge-l:     #EAF2EF;
+      --canard:      #4A7B8C; --canard2:     #2E5A6A; --canard-l:    #EAF2F5;
+      --anthracite:  #6B7280; --anthracite2: #4B5260; --anthracite-l:#F0F1F3;
+      --bg: #F4F1ED; --card: #fff; --text: #1E1E1E; --muted: #6B6B6B; --border: #DDD8D0;
+    }
+
+    /* ── PAGE DE TEST ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #E8E4DF;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text); padding: 1rem;
+      min-height: 100dvh;
+    }
+    .test-label {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+    }
+    .slide-wrapper {
+      background: var(--card); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08); max-width: 1100px;
+      padding: 1.5rem;
+    }
+    @media (min-width: 640px) {
+      body { padding: 2rem; }
+      .slide-wrapper { padding: 2.5rem 3rem; }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       BRIQUE : scanner_corporel
+    ═══════════════════════════════════════════════════════ */
+
+    .sc {
+      --c1: var(--canard); --c2: var(--canard2); --cl: var(--canard-l);
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .sc[data-couleur="teal"]       { --c1:var(--teal);       --c2:var(--teal2);       --cl:var(--teal-l);       }
+    .sc[data-couleur="gold"]       { --c1:var(--gold);       --c2:var(--gold2);       --cl:var(--gold-l);       }
+    .sc[data-couleur="ardoise"]    { --c1:var(--ardoise);    --c2:var(--ardoise2);    --cl:var(--ardoise-l);    }
+    .sc[data-couleur="sauge"]      { --c1:var(--sauge);      --c2:var(--sauge2);      --cl:var(--sauge-l);      }
+    .sc[data-couleur="canard"]     { --c1:var(--canard);     --c2:var(--canard2);     --cl:var(--canard-l);     }
+    .sc[data-couleur="anthracite"] { --c1:var(--anthracite); --c2:var(--anthracite2); --cl:var(--anthracite-l); }
+
+    /* ── Topbar ── */
+    .sc__topbar {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+    }
+    .sc__titre      { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .sc__sous-titre { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .sc__btn-reset {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: 99px;
+      padding: 0.35rem 0.9rem; cursor: pointer; font-size: 0.75rem;
+      font-weight: 600; color: var(--muted); font-family: inherit;
+      white-space: nowrap; flex-shrink: 0; transition: border-color 0.2s, color 0.2s;
+    }
+    .sc__btn-reset:hover { border-color: var(--c1); color: var(--c1); }
+
+    /* ── Corps principal ── */
+    .sc__corps {
+      display: flex; gap: 2.5rem; align-items: flex-start;
+    }
+
+    /* ── Colonne figure ── */
+    .sc__fig-col {
+      flex: 0 0 190px; display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+    }
+    .sc__fig-col svg { width: 100%; height: auto; display: block; }
+    .sc__svg { width: 170px; height: auto; display: block; }
+    .sc__fig-bg {
+      width: 100%; background: #F8FAFB; border-radius: 16px;
+      border: 1.5px solid var(--border); padding: 0.5rem;
+      display: flex; justify-content: center;
+    }
+
+    /* ── Mobile : layout vertical ── */
+    @media (max-width: 639px) {
+      .sc__corps {
+        flex-direction: column; gap: 1.25rem; align-items: stretch;
+      }
+      .sc__fig-col {
+        flex: none; flex-direction: row; justify-content: center;
+      }
+      .sc__fig-bg {
+        width: auto;
+      }
+      .sc__svg { width: 110px; }
+    }
+
+    /* Figure SVG éléments */
+    .sc__body        { fill: #CBE0EB; }
+    .sc__body-stroke { stroke: #CBE0EB; fill: none; stroke-linecap: round; }
+    .sc__zone-hl     { fill: var(--c1); opacity: 0.18; transition: opacity 0.3s; }
+    .sc__dot         { fill: var(--c1); opacity: 0.92; }
+    .sc__ring        { fill: none; stroke: var(--c1); }
+
+    /* Corps entier : silhouette légèrement colorée */
+    .sc__fig-col.all-body .sc__body        { fill: #A8CAD8; }
+    .sc__fig-col.all-body .sc__body-stroke { stroke: #A8CAD8; }
+
+    /* ── Colonne contenu ── */
+    .sc__content-col {
+      flex: 1; display: flex; flex-direction: column; gap: 1rem; min-width: 0;
+    }
+
+    .sc__step-badge {
+      display: inline-flex; align-items: center;
+      background: var(--cl); color: var(--c1);
+      border-radius: 99px; padding: 0.22rem 0.75rem;
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; width: fit-content;
+    }
+
+    .sc__zone-label {
+      font-size: 1.7rem; font-weight: 800; color: var(--text);
+      line-height: 1.15; margin-top: 0.1rem;
+    }
+    .sc__zone-sstitre {
+      font-size: 0.82rem; color: var(--muted); margin-top: 0.2rem;
+      font-style: italic;
+    }
+
+    .sc__divider {
+      height: 2px; background: var(--cl); border-radius: 99px; margin: 0.25rem 0;
+    }
+
+    .sc__texte {
+      font-size: 0.92rem; color: #3A3A3A; line-height: 1.72;
+      flex: 1;
+    }
+    .sc__texte p { margin-bottom: 0.75rem; }
+    .sc__texte p:last-child { margin-bottom: 0; }
+
+    /* Note soignant (optional) */
+    .sc__note {
+      background: var(--cl); border-left: 3px solid var(--c1);
+      border-radius: 0 8px 8px 0; padding: 0.6rem 0.9rem;
+      font-size: 0.8rem; color: var(--c2); margin-top: 0.5rem;
+      display: none;
+    }
+    .sc__note.visible { display: block; }
+
+    /* ── Footer ── */
+    .sc__footer {
+      display: flex; flex-direction: column; gap: 0.75rem;
+      padding-top: 0.5rem; border-top: 1px solid var(--border);
+    }
+
+    .sc__progress-row {
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .sc__progress-bar {
+      flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden;
+    }
+    .sc__progress-fill {
+      height: 100%; background: var(--c1); border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+    .sc__progress-label {
+      font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+
+    .sc__nav {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .sc__btn-prev {
+      background: none; color: var(--muted);
+      border: 1.5px solid var(--border); border-radius: 99px;
+      padding: 0.55rem 1.2rem; cursor: pointer; font-size: 0.88rem;
+      font-weight: 600; font-family: inherit;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .sc__btn-prev:hover:not(:disabled) { color: var(--c1); border-color: var(--c1); }
+    .sc__btn-prev:disabled { opacity: 0.35; cursor: default; }
+
+    .sc__btn-next {
+      background: var(--c1); color: #fff; border: none; border-radius: 99px;
+      padding: 0.6rem 1.6rem; cursor: pointer; font-size: 0.92rem;
+      font-weight: 700; font-family: inherit; letter-spacing: 0.02em;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .sc__btn-next:hover { background: var(--c2); }
+    .sc__btn-next:active { transform: scale(0.97); }
+    .sc__btn-next.done {
+      background: #4A7C6B;
+    }
+
+    /* ── Raccourcis clavier (petite info) ── */
+    .sc__hint {
+      font-size: 0.68rem; color: var(--muted); text-align: center;
+      opacity: 0.65;
+    }
+
+    /* ── Mobile : boutons plus grands, hint masqué ── */
+    @media (max-width: 639px) {
+      .sc__btn-prev,
+      .sc__btn-next {
+        padding: 0.75rem 1.4rem; font-size: 1rem; min-height: 48px;
+      }
+      .sc__btn-reset {
+        padding: 0.5rem 1rem; font-size: 0.8rem; min-height: 40px;
+      }
+      .sc__zone-label { font-size: 1.4rem; }
+      .sc__texte      { font-size: 0.95rem; }
+      .sc__hint       { display: none; }
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .slide-wrapper { box-shadow: none; border-radius: 0; padding: 1.5rem; }
+      .sc__btn-reset { display: none; }
+      .sc__btn-prev  { display: none; }
+      .sc__btn-next  { display: none; }
+      .sc__hint      { display: none; }
+      .sc__ring      { display: none; }
+      .sc__progress-row { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="slide-wrapper">
+  <div class="sc" id="sc" data-couleur="canard">
+
+    <!-- ── Topbar ── -->
+    <div class="sc__topbar">
+      <div>
+        <div class="sc__titre">Scanner corporel</div>
+        <div class="sc__sous-titre">Exploration du corps en pleine conscience · 18 étapes</div>
+      </div>
+      <button class="sc__btn-reset" id="sc-reset">↺ Recommencer</button>
+    </div>
+
+    <!-- ── Corps ── -->
+    <div class="sc__corps">
+
+      <!-- Figure SVG -->
+      <div class="sc__fig-col" id="sc-fig-col">
+        <div class="sc__fig-bg">
+          <svg id="sc-svg" viewBox="0 0 200 450"
+               xmlns="http://www.w3.org/2000/svg"
+               class="sc__svg">
+
+            <!-- ── Figure humaine schématique ── -->
+            <g id="sc-figure">
+              <!-- Tête -->
+              <circle class="sc__body" cx="100" cy="46" r="26"/>
+              <!-- Cou -->
+              <rect  class="sc__body" x="91" y="70" width="18" height="13" rx="5"/>
+              <!-- Tronc -->
+              <rect  class="sc__body" x="57" y="78" width="86" height="150" rx="18"/>
+              <!-- Bras gauche -->
+              <line  class="sc__body-stroke" x1="59" y1="96" x2="30" y2="202" stroke-width="20"/>
+              <!-- Main gauche -->
+              <ellipse class="sc__body" cx="27" cy="211" rx="14" ry="11"/>
+              <!-- Bras droit -->
+              <line  class="sc__body-stroke" x1="141" y1="96" x2="170" y2="202" stroke-width="20"/>
+              <!-- Main droite -->
+              <ellipse class="sc__body" cx="173" cy="211" rx="14" ry="11"/>
+              <!-- Jambe gauche -->
+              <line  class="sc__body-stroke" x1="81" y1="226" x2="75" y2="370" stroke-width="22"/>
+              <!-- Pied gauche -->
+              <ellipse class="sc__body" cx="68" cy="382" rx="20" ry="10"/>
+              <!-- Jambe droite -->
+              <line  class="sc__body-stroke" x1="119" y1="226" x2="125" y2="370" stroke-width="22"/>
+              <!-- Pied droit -->
+              <ellipse class="sc__body" cx="132" cy="382" rx="20" ry="10"/>
+            </g>
+
+            <!-- ── Zone highlight (ellipse semi-transparente) ── -->
+            <ellipse id="sc-zone-hl" class="sc__zone-hl"
+                     cx="100" cy="130" rx="38" ry="28"
+                     style="display:none; pointer-events:none"/>
+
+            <!-- ── Point pulsant ── -->
+            <g id="sc-point" style="display:none; pointer-events:none">
+              <!-- Anneau 1 -->
+              <circle class="sc__ring" stroke-width="2.5" r="10">
+                <animate attributeName="r"       from="10" to="26"  dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" from="0.75" to="0" dur="2s" repeatCount="indefinite"/>
+              </circle>
+              <!-- Anneau 2 (décalé) -->
+              <circle class="sc__ring" stroke-width="2" r="10">
+                <animate attributeName="r"       from="10" to="26"  dur="2s" begin="1s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" from="0.5"  to="0" dur="2s" begin="1s" repeatCount="indefinite"/>
+              </circle>
+              <!-- Point central -->
+              <circle class="sc__dot" r="9"/>
+              <!-- Halo intérieur -->
+              <circle fill="#fff" opacity="0.35" r="4"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Contenu de l'étape -->
+      <div class="sc__content-col">
+        <div class="sc__step-badge" id="sc-badge">Étape 1 / 18</div>
+        <div class="sc__zone-label"   id="sc-label"></div>
+        <div class="sc__zone-sstitre" id="sc-sstitre"></div>
+        <div class="sc__divider"></div>
+        <div class="sc__texte" id="sc-texte"></div>
+      </div>
+
+    </div>
+
+    <!-- ── Footer ── -->
+    <div class="sc__footer">
+      <div class="sc__progress-row">
+        <div class="sc__progress-bar">
+          <div class="sc__progress-fill" id="sc-progress"></div>
+        </div>
+        <div class="sc__progress-label" id="sc-plabel">1 / 18</div>
+      </div>
+      <div class="sc__nav">
+        <button class="sc__btn-prev" id="sc-prev" disabled>← Précédent</button>
+        <button class="sc__btn-next" id="sc-next">Suivant →</button>
+      </div>
+      <div class="sc__hint">Touches ← → pour naviguer</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DONNÉES : 18 étapes du scanner corporel
+   point  : coordonnées du point pulsant dans le SVG (viewBox 200×450)
+   zone   : ellipse highlight {cx,cy,rx,ry}
+   allBody: true → colorie toute la silhouette (clôture)
+═══════════════════════════════════════════════════════ */
+const STEPS = [
+
+  /* 1 ─ RESPIRATION */
+  {
+    label:   'Respiration',
+    sstitre: 'Préparation et ancrage',
+    point:   { x: 100, y: 138 },
+    zone:    { cx: 100, cy: 138, rx: 38, ry: 32 },
+    texte: `Installez-vous dans une position confortable — allongé·e sur le dos ou assis·e, le dos soutenu. Posez les mains sur les cuisses ou le long du corps. Fermez les yeux, ou posez le regard vers le sol.
+
+Portez attention à votre souffle, naturellement, sans chercher à le modifier. Laissez la respiration aller à son propre rythme.
+
+Prenez trois respirations un peu plus profondes. À chaque expiration, sentez le corps se poser un peu plus vers le sol. Les épaules qui descendent, les mâchoires qui se décrispent, le ventre qui se relâche.
+
+Lorsque vous êtes prêt·e, nous allons explorer le corps zone par zone, en commençant par les pieds.`,
+  },
+
+  /* 2 ─ PIED GAUCHE */
+  {
+    label:   'Pied gauche',
+    sstitre: 'Orteils, plante, talon',
+    point:   { x: 68, y: 382 },
+    zone:    { cx: 68, cy: 378, rx: 22, ry: 14 },
+    texte: `Dirigez doucement votre attention vers le pied gauche. Commencez par les orteils — peut-être sentez-vous le contact entre eux, une température, des fourmillements, ou peut-être rien de particulier. C'est tout à fait normal.
+
+Descendez vers la plante du pied. Quelle surface est en contact avec le sol ou le drap ? Est-ce chaud, froid, doux, rêche ?
+
+Arrivez jusqu'au talon. Sentez son poids, son appui. Y a-t-il une tension retenue, ou une détente ?
+
+Observez simplement ce qui est là, sans chercher à modifier quoi que ce soit.`,
+  },
+
+  /* 3 ─ CHEVILLE & MOLLET GAUCHE */
+  {
+    label:   'Cheville et mollet gauche',
+    sstitre: 'Partie inférieure de la jambe',
+    point:   { x: 74, y: 335 },
+    zone:    { cx: 74, cy: 335, rx: 15, ry: 28 },
+    texte: `Remontez maintenant vers la cheville gauche. Sentez les deux malléoles de chaque côté, les tendons qui courent autour. Y a-t-il une sensation de tension, de légèreté, ou d'engourdissement ?
+
+Continuez à monter vers le mollet — les muscles du mollet, la face du tibia. Sont-ils détendus ou contractés ? Chauds ou froids ?
+
+La jambe est-elle posée sur quelque chose ? Sentez ce contact, ce poids.
+
+Accueillez simplement ce que vous trouvez, quelle que soit la sensation.`,
+  },
+
+  /* 4 ─ GENOU GAUCHE */
+  {
+    label:   'Genou gauche',
+    sstitre: '',
+    point:   { x: 76, y: 296 },
+    zone:    { cx: 76, cy: 296, rx: 15, ry: 15 },
+    texte: `Portez l'attention sur le genou gauche.
+
+La rotule, les ligaments de part et d'autre, le creux derrière le genou. Y a-t-il une tension dans l'articulation ? Une pression ? Un inconfort ?
+
+Parfois le genou peut être insensible, neutre — c'est aussi une information. Restez simplement présent·e à cette zone, sans rien forcer, sans jugement.`,
+  },
+
+  /* 5 ─ CUISSE GAUCHE */
+  {
+    label:   'Cuisse gauche',
+    sstitre: 'Face antérieure, postérieure, interne',
+    point:   { x: 78, y: 258 },
+    zone:    { cx: 78, cy: 258, rx: 16, ry: 30 },
+    texte: `Maintenant la cuisse gauche dans son entier.
+
+La face avant — les quadriceps, ces muscles puissants. La face arrière — les ischio-jambiers. La face interne, parfois oubliée.
+
+Notez le poids de la cuisse contre le sol ou le siège. Sa chaleur. Y a-t-il une tension retenue quelque part ? Des picotements ?
+
+Prenez conscience de tout ce volume, de la hanche jusqu'au genou.`,
+  },
+
+  /* 6 ─ PIED DROIT */
+  {
+    label:   'Pied droit',
+    sstitre: 'Orteils, plante, talon',
+    point:   { x: 132, y: 382 },
+    zone:    { cx: 132, cy: 378, rx: 22, ry: 14 },
+    texte: `Laissez maintenant la jambe gauche en arrière-plan et dirigez votre attention vers le pied droit.
+
+Les orteils d'abord — les sensations sont-elles semblables ou différentes de celles du pied gauche ? Chaud, froid, contact, texture…
+
+La plante du pied, le talon. Quel contact avec la surface ?
+
+Les deux pieds ont-ils la même température ? Observez simplement, sans chercher à comparer ni à juger.`,
+  },
+
+  /* 7 ─ CHEVILLE & MOLLET DROIT */
+  {
+    label:   'Cheville et mollet droit',
+    sstitre: 'Partie inférieure de la jambe',
+    point:   { x: 126, y: 335 },
+    zone:    { cx: 126, cy: 335, rx: 15, ry: 28 },
+    texte: `La cheville droite maintenant. Les malléoles, les tendons, le contour de l'articulation.
+
+Puis montez vers le mollet droit — les muscles, le tibia. Est-ce différent de ce que vous avez senti à gauche ? Peut-être plus tendu, plus détendu, ou simplement différent ?
+
+Observez avec curiosité, sans chercher à modifier quoi que ce soit.`,
+  },
+
+  /* 8 ─ GENOU DROIT */
+  {
+    label:   'Genou droit',
+    sstitre: '',
+    point:   { x: 124, y: 296 },
+    zone:    { cx: 124, cy: 296, rx: 15, ry: 15 },
+    texte: `Le genou droit — la rotule, les ligaments, le creux poplité derrière.
+
+Prenez le temps de sentir cette articulation de l'intérieur. Y a-t-il une tension, un inconfort, ou simplement une neutralité ?
+
+Restez présent·e à ce genou quelques instants, sans rien demander.`,
+  },
+
+  /* 9 ─ CUISSE DROITE */
+  {
+    label:   'Cuisse droite',
+    sstitre: 'Face antérieure, postérieure, interne',
+    point:   { x: 122, y: 258 },
+    zone:    { cx: 122, cy: 258, rx: 16, ry: 30 },
+    texte: `Toute la cuisse droite, de la hanche jusqu'au genou.
+
+Quadriceps, ischio-jambiers, face interne. Le poids de la jambe, sa chaleur, son contact avec la surface.
+
+Y a-t-il une différence avec la cuisse gauche ? Prenez conscience de tout ce volume.`,
+  },
+
+  /* 10 ─ BASSIN */
+  {
+    label:   'Bassin et hanches',
+    sstitre: 'Sacrum, fessiers, crêtes iliaques',
+    point:   { x: 100, y: 230 },
+    zone:    { cx: 100, cy: 232, rx: 44, ry: 20 },
+    texte: `Remontez maintenant jusqu'au bassin.
+
+Le sacrum en contact avec le sol ou le siège — quelle pression sentez-vous là ? Les fessiers — sont-ils contractés, ou relâchés ? Les hanches de chaque côté.
+
+Le bas du dos également — y a-t-il une tension retenue ? Une douleur sourde ou aiguë ?
+
+Pouvez-vous simplement l'observer, sans chercher à la faire partir immédiatement ?`,
+  },
+
+  /* 11 ─ VENTRE */
+  {
+    label:   'Ventre et abdomen',
+    sstitre: '',
+    point:   { x: 100, y: 180 },
+    zone:    { cx: 100, cy: 180, rx: 36, ry: 26 },
+    texte: `Portez l'attention sur le ventre.
+
+Sentez le souffle qui fait doucement bouger l'abdomen — le ventre qui se soulève à l'inspiration, qui redescend à l'expiration.
+
+Y a-t-il une crispation dans cette zone — une tension liée au stress, aux émotions ? Ou une détente, une légèreté ?
+
+Si vous le souhaitez, posez une main sur le ventre pour mieux sentir ce mouvement de l'intérieur. Restez quelques instants avec les sensations de cette zone.`,
+  },
+
+  /* 12 ─ POITRINE */
+  {
+    label:   'Poitrine et thorax',
+    sstitre: 'Sternum, côtes, cœur',
+    point:   { x: 100, y: 130 },
+    zone:    { cx: 100, cy: 132, rx: 40, ry: 30 },
+    texte: `Montez vers la poitrine.
+
+Sentez le sternum, les côtes qui s'écartent à l'inspiration et se resserrent à l'expiration. Le cœur qui bat — peut-être sentez-vous ses pulsations de l'intérieur, peut-être pas.
+
+Quel espace y a-t-il dans la poitrine en ce moment ? La respiration y est-elle ample et libre, ou un peu retenue, un peu serrée ?
+
+Restez simplement présent·e à cette zone, sans rien forcer.`,
+  },
+
+  /* 13 ─ BRAS & MAIN GAUCHE */
+  {
+    label:   'Bras et main gauche',
+    sstitre: 'De l\'épaule jusqu\'aux doigts',
+    point:   { x: 27, y: 210 },
+    zone:    { cx: 42, cy: 178, rx: 16, ry: 38 },
+    texte: `Portez l'attention sur le bras gauche dans son entier.
+
+Commencez par l'épaule gauche — est-elle crispée, relevée vers l'oreille ? Descendez le long du bras — le biceps, le coude, l'avant-bras, le poignet.
+
+Arrivez jusqu'à la paume de la main, et jusqu'au bout de chaque doigt — le pouce, l'index, le majeur, l'annulaire, l'auriculaire. Y a-t-il des fourmillements, une chaleur, un battement ?
+
+Prenez conscience de toute la longueur du bras, de l'épaule jusqu'aux ongles.`,
+  },
+
+  /* 14 ─ BRAS & MAIN DROIT */
+  {
+    label:   'Bras et main droit',
+    sstitre: 'De l\'épaule jusqu\'aux doigts',
+    point:   { x: 173, y: 210 },
+    zone:    { cx: 158, cy: 178, rx: 16, ry: 38 },
+    texte: `La même exploration sur le bras droit maintenant.
+
+Épaule droite, bras, coude, avant-bras, poignet, paume, et jusqu'au bout de chaque doigt.
+
+Les deux bras se ressemblent-ils, ou y a-t-il des différences de température, de tension, de légèreté ?
+
+Arrivez jusqu'aux bouts des doigts et restez-y un instant.`,
+  },
+
+  /* 15 ─ ÉPAULES & NUQUE */
+  {
+    label:   'Épaules et nuque',
+    sstitre: 'Trapèzes, cervicales',
+    point:   { x: 100, y: 85 },
+    zone:    { cx: 100, cy: 90, rx: 56, ry: 20 },
+    texte: `Remontez maintenant vers les épaules.
+
+Les trapèzes — sont-ils noués, contractés, ou relâchés ? Souvent, les épaules se sont relevées vers les oreilles sans qu'on s'en soit rendu compte. Observez leur position actuelle.
+
+Si vous le sentez, laissez-les s'abaisser naturellement à la prochaine expiration — sans forcer.
+
+La nuque maintenant — les vertèbres cervicales, les muscles de chaque côté du cou. Y a-t-il une tension, un inconfort, une chaleur particulière ?`,
+  },
+
+  /* 16 ─ VISAGE */
+  {
+    label:   'Visage',
+    sstitre: 'Front, yeux, mâchoire, lèvres',
+    point:   { x: 100, y: 46 },
+    zone:    { cx: 100, cy: 46, rx: 28, ry: 29 },
+    texte: `Portez l'attention sur le visage.
+
+Le front — est-il lisse, ou y a-t-il des rides de concentration entre les sourcils ? Les sourcils eux-mêmes, les yeux — peut-être les paupières sont-elles légèrement crispées.
+
+Les joues, le nez. La mâchoire maintenant — l'une des zones où la tension s'installe le plus souvent, parfois sans qu'on s'en aperçoive. Y a-t-il un serrement entre les dents ? Peut-être les lèvres sont-elles légèrement serrées ?
+
+Laissez le visage se relâcher doucement, sans forcer.`,
+  },
+
+  /* 17 ─ CRÂNE */
+  {
+    label:   'Sommet du crâne',
+    sstitre: 'Cuir chevelu, vertex',
+    point:   { x: 100, y: 23 },
+    zone:    { cx: 100, cy: 30, rx: 22, ry: 18 },
+    texte: `Montez jusqu'au sommet de la tête.
+
+Le cuir chevelu — y a-t-il des picotements, une chaleur, une légèreté ? Imaginez votre attention qui remonte doucement jusqu'au vertex.
+
+Vous avez traversé l'ensemble du corps, zone par zone, des pieds jusqu'au sommet de la tête.
+
+Prenez un moment ici, à ce point le plus haut.`,
+  },
+
+  /* 18 ─ CORPS ENTIER */
+  {
+    label:   'Corps entier',
+    sstitre: 'Retour au tout · Clôture',
+    point:   null,
+    zone:    null,
+    allBody: true,
+    texte: `Élargissez maintenant votre attention à tout le corps dans son ensemble.
+
+Les pieds, les jambes, le bassin, le ventre, la poitrine, les bras, les mains, les épaules, le cou, le visage, le sommet de la tête.
+
+Sentez le corps comme un tout — présent, vivant, respirant. Pas besoin de vérifier chaque zone : laissez simplement la conscience embrasser le tout.
+
+Restez avec cette sensation de totalité quelques instants. Puis, à votre rythme, commencez à bouger doucement les doigts et les orteils, bougez les épaules, et rouvrez les yeux quand vous êtes prêt·e.`,
+  },
+
+];
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+let cur = 0;
+const N = STEPS.length;
+
+function goTo(n) {
+  cur = Math.max(0, Math.min(n, N - 1));
+  const s = STEPS[cur];
+
+  /* Texte contenu */
+  document.getElementById('sc-badge').textContent   = `Étape ${cur + 1} / ${N}`;
+  document.getElementById('sc-label').textContent   = s.label;
+  document.getElementById('sc-sstitre').textContent = s.sstitre || '';
+  document.getElementById('sc-sstitre').style.display = s.sstitre ? '' : 'none';
+
+  const texte = document.getElementById('sc-texte');
+  texte.innerHTML = s.texte.trim().split('\n\n')
+    .map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+
+  /* Progress */
+  const pct = cur === 0 ? 0 : (cur / (N - 1)) * 100;
+  document.getElementById('sc-progress').style.width = pct + '%';
+  document.getElementById('sc-plabel').textContent   = `${cur + 1} / ${N}`;
+
+  /* SVG point & zone */
+  const ptGrp  = document.getElementById('sc-point');
+  const zoneEl = document.getElementById('sc-zone-hl');
+  const figCol = document.getElementById('sc-fig-col');
+
+  /* Corps entier */
+  figCol.classList.toggle('all-body', !!s.allBody);
+
+  if (s.point) {
+    ptGrp.setAttribute('transform', `translate(${s.point.x},${s.point.y})`);
+    ptGrp.style.display = '';
+  } else {
+    ptGrp.style.display = 'none';
+  }
+
+  if (s.zone) {
+    zoneEl.setAttribute('cx', s.zone.cx);
+    zoneEl.setAttribute('cy', s.zone.cy);
+    zoneEl.setAttribute('rx', s.zone.rx);
+    zoneEl.setAttribute('ry', s.zone.ry);
+    zoneEl.style.display = '';
+  } else {
+    zoneEl.style.display = 'none';
+  }
+
+  /* Boutons */
+  document.getElementById('sc-prev').disabled = cur === 0;
+  const btnNext = document.getElementById('sc-next');
+  if (cur === N - 1) {
+    btnNext.textContent = '✓ Terminer';
+    btnNext.classList.add('done');
+  } else {
+    btnNext.textContent = 'Suivant →';
+    btnNext.classList.remove('done');
+  }
+}
+
+/* Événements */
+document.getElementById('sc-prev').addEventListener('click', () => goTo(cur - 1));
+document.getElementById('sc-next').addEventListener('click', () => {
+  if (cur < N - 1) goTo(cur + 1);
+});
+document.getElementById('sc-reset').addEventListener('click', () => goTo(0));
+
+/* Clavier */
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(cur + 1); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); goTo(cur - 1); }
+});
+
+/* Swipe tactile */
+let touchX = null;
+document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) dx < 0 ? goTo(cur + 1) : goTo(cur - 1);
+  touchX = null;
+}, { passive: true });
+
+/* Init */
+goTo(0);
+</script>
+
+</body>
+</html>
